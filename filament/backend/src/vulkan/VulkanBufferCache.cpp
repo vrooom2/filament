@@ -140,10 +140,16 @@ VulkanGpuBuffer const* VulkanBufferCache::allocate(VulkanBufferBinding binding,
     };
 
     VmaAllocationCreateFlags vmaFlags = 0;
+    VkMemoryPropertyFlags preferredFlags = 0;
     // In the case of UMA, the buffers will always be mappable
     if (mContext.isUnifiedMemoryArchitecture()) {
         vmaFlags |= VMA_ALLOCATION_CREATE_MAPPED_BIT |
                     VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT;
+        // Every write is flushed (VulkanBufferProxy::loadFromCpu), which is free on coherent
+        // memory only. Some drivers flush the whole VkDeviceMemory for a range of a few bytes
+        // (Adreno 610: 12 ms for 300 bytes), and VMA alone takes the first of a non-coherent and
+        // a coherent type.
+        preferredFlags |= VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
     }
 
     VulkanGpuBuffer* gpuBuffer = new VulkanGpuBuffer{
@@ -154,6 +160,7 @@ VulkanGpuBuffer const* VulkanBufferCache::allocate(VulkanBufferBinding binding,
         .flags = vmaFlags,
         .usage = VMA_MEMORY_USAGE_AUTO,
         .requiredFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
+        .preferredFlags = preferredFlags,
     };
     UTILS_UNUSED_IN_RELEASE VkResult result = vmaCreateBuffer(mAllocator, &bufferInfo, &allocInfo,
             &gpuBuffer->vkbuffer, &gpuBuffer->vmaAllocation, &gpuBuffer->allocationInfo);
