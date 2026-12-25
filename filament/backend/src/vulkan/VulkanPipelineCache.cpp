@@ -134,8 +134,11 @@ void printPipelineFeedbackInfo(VkPipelineCreationFeedbackCreateInfo const& feedb
 
 } // namespace
 
-VulkanPipelineCache::VulkanPipelineCache(DriverBase& driver, VkDevice device, VulkanContext const& context)
+VulkanPipelineCache::VulkanPipelineCache(DriverBase& driver, VkDevice device, VulkanContext const& context,
+        VkPipelineCache sharedCache)
         : mDevice(device),
+          mPipelineCache(sharedCache),
+          mOwnsPipelineCache(sharedCache == VK_NULL_HANDLE),
           mCallbackManager(driver),
           mHasVertexInputDynamicState(context.isVertexInputDynamicStateSupported() && context.isPipelineDynamicStateEnabled()),
           mHasDynamicState(context.isExtendedDynamicStateSupported() && context.isPipelineDynamicStateEnabled()),
@@ -144,10 +147,12 @@ VulkanPipelineCache::VulkanPipelineCache(DriverBase& driver, VkDevice device, Vu
           mHasPipelineProtectedAccess(context.isPipelineProtectedAccessSupported()),
           mPipelineCacheThresholdEvictionEnabled(context.isPipelineCacheEvictionEnabled()),
           mContext(context) {
-    VkPipelineCacheCreateInfo createInfo = {
-        .sType = VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO,
-    };
-    bluevk::vkCreatePipelineCache(mDevice, &createInfo, VKALLOC, &mPipelineCache);
+    if (mOwnsPipelineCache) {
+        VkPipelineCacheCreateInfo createInfo = {
+            .sType = VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO,
+        };
+        bluevk::vkCreatePipelineCache(mDevice, &createInfo, VKALLOC, &mPipelineCache);
+    }
 
     if (mContext.shouldUsePipelineCachePrewarming()) {
         mCompilerThreadPool.init(
@@ -721,7 +726,9 @@ void VulkanPipelineCache::terminate() noexcept {
     mCallbackManager.terminate();
     mCompilerThreadPool.terminate();
 
-    vkDestroyPipelineCache(mDevice, mPipelineCache, VKALLOC);
+    if (mOwnsPipelineCache) {
+        vkDestroyPipelineCache(mDevice, mPipelineCache, VKALLOC);
+    }
 }
 
 void VulkanPipelineCache::gc() noexcept {

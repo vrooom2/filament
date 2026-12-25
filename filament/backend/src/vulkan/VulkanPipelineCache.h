@@ -99,7 +99,10 @@ public:
      * @param context Information about the current instance of Vulkan, such as supported extensions,
      *                and enabled features.
      */
-    VulkanPipelineCache(DriverBase& driver, VkDevice device, VulkanContext const& context);
+    // `sharedCache`: VulkanPlatform::getSharedPipelineCache(). VK_NULL_HANDLE makes one that is destroyed in
+    // terminate().
+    VulkanPipelineCache(DriverBase& driver, VkDevice device, VulkanContext const& context,
+            VkPipelineCache sharedCache);
 
     // Loads a fake pipeline into memory on a separate thread, with the intent of
     // preloading the Vulkan cache with enough information to have a cache hit when
@@ -265,6 +268,7 @@ private:
     // Vuklan Driver pipeline cache handle. In the cases a pipeline has been  evicted by the `gc`,
     // recreating the same pipeline is cheaper, helping with frame stalling.
     VkPipelineCache mPipelineCache = VK_NULL_HANDLE;
+    bool const mOwnsPipelineCache;
 
     // Static state used for VkPipeline creation and cache lookup.
     // Dynamically handled fields are set to 0 during binding.

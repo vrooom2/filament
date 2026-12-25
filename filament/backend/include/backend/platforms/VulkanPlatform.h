@@ -90,6 +90,11 @@ public:
         bool debugUtilsEnabled = false;
         bool debugMarkersSupported = false;
         bool multiviewSupported = false;
+        // Optional: a cache of logicalDevice that the backend compiles its pipelines through, so that
+        // the client can keep them between runs (vkGetPipelineCacheData). It is used from several
+        // threads (no VK_PIPELINE_CACHE_CREATE_EXTERNALLY_SYNCHRONIZED_BIT), must outlive the engine
+        // and is never destroyed by the backend. VK_NULL_HANDLE: the backend has one of its own.
+        VkPipelineCache pipelineCache = VK_NULL_HANDLE;
     };
 
     /**
@@ -294,6 +299,11 @@ public:
      * @return The logical device (VkDevice) that was selected as the backend device.
      */
     VkDevice getDevice() const noexcept;
+
+    /**
+     * @return The client's pipeline cache (VulkanSharedContext::pipelineCache), or VK_NULL_HANDLE.
+     */
+    VkPipelineCache getSharedPipelineCache() const noexcept;
 
     /**
      * @return The physical device (i.e gpu) that was selected as the backend physical device.
