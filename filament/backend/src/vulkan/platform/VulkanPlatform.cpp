@@ -51,6 +51,7 @@ struct VulkanPlatformPrivate {
     VkInstance mInstance = VK_NULL_HANDLE;
     VkPhysicalDevice mPhysicalDevice = VK_NULL_HANDLE;
     VkDevice mDevice = VK_NULL_HANDLE;
+    VkPipelineCache mSharedPipelineCache = VK_NULL_HANDLE;
     QueueIndices mGraphicsQueue;
     VkQueue mGraphicsQueueHandle = VK_NULL_HANDLE;
     QueueIndices mAsyncQueue;
@@ -650,6 +651,7 @@ Driver* VulkanPlatform::createDriver(void* sharedContext,
         mImpl->mDevice = scontext->logicalDevice;
         mImpl->mGraphicsQueue.family = scontext->graphicsQueueFamilyIndex;
         mImpl->mGraphicsQueue.index = scontext->graphicsQueueIndex;
+        mImpl->mSharedPipelineCache = scontext->pipelineCache;
 
         mImpl->mSharedContext = true;
     }
@@ -919,6 +921,10 @@ VkInstance VulkanPlatform::getInstance() const noexcept {
 
 VkDevice VulkanPlatform::getDevice() const noexcept {
     return mImpl->mDevice;
+}
+
+VkPipelineCache VulkanPlatform::getSharedPipelineCache() const noexcept {
+    return mImpl->mSharedPipelineCache;
 }
 
 VkPhysicalDevice VulkanPlatform::getPhysicalDevice() const noexcept {
