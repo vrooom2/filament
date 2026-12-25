@@ -174,6 +174,7 @@ set(SRCS
 
 set(PRIVATE_HDRS
         src/materials/StaticMaterialInfo.h
+        src/materials/optionalEffects.h
         src/Allocators.h
         src/Bimap.h
         src/BufferPoolAllocator.h
@@ -365,6 +366,13 @@ endif()
 
 if (FILAMENT_DISABLE_GTAO)
     add_definitions(-DFILAMENT_DISABLE_GTAO)
+endif()
+
+# A source of its own and no definition: what compiles against the private headers sees no difference.
+if (FILAMENT_DISABLE_OPTIONAL_EFFECTS)
+    list(APPEND SRCS src/materials/noOptionalEffects.cpp)
+else()
+    list(APPEND SRCS src/materials/optionalEffects.cpp)
 endif()
 
 # ==================================================================================================

@@ -95,6 +95,10 @@ option(FILAMENT_SUPPORTS_WEBP_TEXTURES "Enable webp texture support for Filament
 # On the regular filament build (where size is of less concern), we enable GTAO by default.
 option(FILAMENT_DISABLE_GTAO "Disable GTAO" OFF)
 
+# Leaves out the materials of the view's optional effects: fog, bloom, lens flare, depth of field, ambient occlusion, FXAA,
+# TAA, the FSR and SGSR upscalers and the VSM shadows' blur. A view that turns one on then panics.
+option(FILAMENT_DISABLE_OPTIONAL_EFFECTS "Leave out the materials of the view's optional effects" OFF)
+
 option(FILAMENT_BUILD_TESTING "Build tests" ON)
 
 option(FILAMENT_DEBUG_MUTEX "Enable utils::Mutex lock order and deadlock debugging" OFF)

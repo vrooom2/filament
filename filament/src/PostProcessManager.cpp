@@ -48,17 +48,8 @@
 
 #include "generated/resources/materials.h"
 
-#include "materials/antiAliasing/fxaa/fxaa.h"
-#include "materials/antiAliasing/taa/taa.h"
-#include "materials/bloom/bloom.h"
 #include "materials/colorGrading/colorGrading.h"
-#include "materials/dof/dof.h"
-#include "materials/evsm/evsm.h"
-#include "materials/flare/flare.h"
-#include "materials/fog/fog.h"
-#include "materials/fsr/fsr.h"
-#include "materials/sgsr/sgsr.h"
-#include "materials/ssao/ssao.h"
+#include "materials/optionalEffects.h"
 
 #include <private/filament/EngineEnums.h>
 #include <private/filament/UibStructs.h>
@@ -82,6 +73,7 @@
 #include <utils/compiler.h>
 #include <utils/debug.h>
 #include <utils/FixedCapacityVector.h>
+#include <utils/Panic.h>
 
 #include <math/half.h>
 #include <math/mat2.h>
@@ -279,7 +271,9 @@ UTILS_NOINLINE
 PostProcessManager::PostProcessMaterial const& PostProcessManager::getPostProcessMaterial(
         std::string_view const name) const noexcept {
     auto pos = mMaterialRegistry.find(name);
-    assert_invariant(pos != mMaterialRegistry.end());
+    FILAMENT_CHECK_POSTCONDITION(pos != mMaterialRegistry.end())
+            << "no material for the effect: " << name
+            << " (FILAMENT_DISABLE_OPTIONAL_EFFECTS?)";
     return pos.value();
 }
 
@@ -377,8 +371,10 @@ void PostProcessManager::init() noexcept {
     for (auto const& info: sMaterialListFeatureLevel0) {
         registerPostProcessMaterial(info.name, info);
     }
-    for (auto const& info: getFogMaterialList()) {
-        registerPostProcessMaterial(info.name, info);
+    for (auto const& effect: getOptionalEffects(false)) {
+        for (auto const& info: effect) {
+            registerPostProcessMaterial(info.name, info);
+        }
     }
 
     if (mEngine.getActiveFeatureLevel() >= FeatureLevel::FEATURE_LEVEL_1) {
@@ -386,35 +382,13 @@ void PostProcessManager::init() noexcept {
         for (auto const& info: sMaterialList) {
             registerPostProcessMaterial(info.name, info);
         }
-        for (auto const& info: getEvsmMaterialList()) {
-            registerPostProcessMaterial(info.name, info);
-        }
-        for (auto const& info: getBloomMaterialList()) {
-            registerPostProcessMaterial(info.name, info);
-        }
-        for (auto const& info: getFlareMaterialList()) {
-            registerPostProcessMaterial(info.name, info);
-        }
-        for (auto const& info: getDofMaterialList()) {
-            registerPostProcessMaterial(info.name, info);
-        }
         for (auto const& info: getColorGradingMaterialList()) {
             registerPostProcessMaterial(info.name, info);
         }
-        for (auto const& info: getFsrMaterialList()) {
-            registerPostProcessMaterial(info.name, info);
-        }
-        for (auto const& info: getSgsrMaterialList()) {
-            registerPostProcessMaterial(info.name, info);
-        }
-        for (auto const& info: getFxaaMaterialList()) {
-            registerPostProcessMaterial(info.name, info);
-        }
-        for (auto const& info: getTaaMaterialList()) {
-            registerPostProcessMaterial(info.name, info);
-        }
-        for (auto const& info: getSsaoMaterialList()) {
-            registerPostProcessMaterial(info.name, info);
+        for (auto const& effect: getOptionalEffects(true)) {
+            for (auto const& info: effect) {
+                registerPostProcessMaterial(info.name, info);
+            }
         }
     }
 
